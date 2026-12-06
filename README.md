@@ -35,7 +35,7 @@ package, so retain the publisher key and increment `versionCode` for published u
 | Search | Search public videos and channels, with pagination. Video results support relevance, newest and most-viewed ordering. |
 | Channel pages | Show public channel details, videos and playlists. Channel URLs can be saved through WizeStream's subscription interface. |
 | Playlists | Show public playlist details and paginated videos. |
-| Discovery | Browse the public Trending video feed. |
+| Discovery | Browse the public Trending video feed using the selected content country and language via Dailymotion's documented `localization` parameter. |
 | Playback | Use public HLS, DASH and progressive MP4 sources advertised by Dailymotion's player metadata. Public live streams use the host's live playback type when available. |
 | Captions | Expose subtitle tracks supplied in the player metadata. |
 | Downloads | Progressive MP4 sources are exposed when Dailymotion supplies them. Many videos expose HLS only; the plugin does not manufacture MP4 download URLs. |
@@ -308,3 +308,5 @@ The package format and original skeleton derive from the
 [PipePipe Plugin Template](https://github.com/InfinityLoop1308/PipePipePluginTemplate/tree/91950887dfd173263ecacfc466437a33777d242d);
 native SDK integration and signing are WizeStream additions. Dailymotion is a separate service
 and this community plugin is not an official Dailymotion product.
+
+The kiosk keeps its provider ordering and binds pagination to the locale. This is not a guarantee of identical browser recommendations, and it does not change IP-based availability or verification requirements. See [Dailymotion global API parameters](https://developers.dailymotion.com/v0/reference/global-api-parameters). On hosts with the kiosk freshness improvements, the host refreshes visible idle listings and caps their cache separately from media metadata.

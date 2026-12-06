@@ -25,6 +25,7 @@ import org.schabi.newpipe.extractor.exceptions.ParsingException
 import org.schabi.newpipe.extractor.linkhandler.ChannelTabs
 import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler
 import org.schabi.newpipe.extractor.linkhandler.SearchQueryHandler
+import org.schabi.newpipe.extractor.localization.ContentCountry
 import org.schabi.newpipe.extractor.localization.Localization
 import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
 import org.schabi.newpipe.extractor.playlist.PlaylistInfo
@@ -164,6 +165,31 @@ class DailymotionCatalogTest {
         assertNull(live.uploadDate)
         assertNull(live.upcomingStatus)
         assertEquals("trending", downloader.requests.single().parameters["sort"])
+    }
+
+    @Test
+    fun trendingUsesSelectedLocaleAndRejectsAnOldCountryContinuation() {
+        downloader.respond("/videos", "1", fixture("videos-page-1.json"))
+        downloader.respond("/videos", "2", fixture("videos-page-2.json"))
+        val handler = ListLinkHandler("https://www.dailymotion.com/trending", "https://www.dailymotion.com/trending", "Trending", emptyList(), emptyList())
+        NewPipe.setupLocalization(Localization("fr", "FR"), ContentCountry("CA"))
+        val firstExtractor = DailymotionKioskExtractor(service, handler, "Trending")
+        firstExtractor.fetchPage()
+        val first = firstExtractor.initialPage
+        assertEquals("fr_CA", downloader.requests.last().parameters["localization"])
+        assertTrue(first.hasNextPage())
+
+        val second = DailymotionKioskExtractor(service, handler, "Trending").getPage(first.nextPage)
+        assertEquals(1, second.items.size)
+        assertEquals("fr_CA", downloader.requests.last().parameters["localization"])
+        NewPipe.setupLocalization(Localization("fr", "FR"), ContentCountry("FR"))
+        assertThrows(ParsingException::class.java) {
+            DailymotionKioskExtractor(service, handler, "Trending").getPage(first.nextPage)
+        }
+        assertEquals(2, downloader.requests.size)
+        val changed = DailymotionKioskExtractor(service, handler, "Trending")
+        changed.fetchPage()
+        assertEquals("fr_FR", downloader.requests.last().parameters["localization"])
     }
 
     @Test
