@@ -1,7 +1,10 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 package org.wizestream.plugin.dailymotion
 
+import java.util.Locale
 import org.schabi.newpipe.extractor.StreamingService
+import org.schabi.newpipe.extractor.localization.ContentCountry
+import org.schabi.newpipe.extractor.localization.Localization
 import org.schabi.newpipe.extractor.channel.ChannelExtractor
 import org.schabi.newpipe.extractor.channel.ChannelTabExtractor
 import org.schabi.newpipe.extractor.comments.CommentsExtractor
@@ -23,6 +26,10 @@ class DailymotionService(id: Int) : StreamingService(
     id, "Dailymotion", listOf(ServiceInfo.MediaCapability.VIDEO, ServiceInfo.MediaCapability.LIVE)
 ) {
     override fun getBaseUrl(): String = DailymotionUrls.BASE_URL
+
+    // The documented global localization parameter accepts standard locales.
+    override fun getSupportedCountries(): List<ContentCountry> = Locale.getISOCountries().map { ContentCountry(it) }
+    override fun getSupportedLocalizations(): List<Localization> = Locale.getISOLanguages().map { Localization(it) }
     // Player URLs are signed and short-lived; resolve fresh metadata when a cached info expires.
     override fun getInfoCacheExpirationMillis(): Long = 5 * 60 * 1000L
     override fun getStreamLHFactory(): LinkHandlerFactory = DailymotionStreamLinkHandlerFactory()
