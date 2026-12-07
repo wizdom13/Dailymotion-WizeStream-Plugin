@@ -10,6 +10,11 @@ import org.schabi.newpipe.extractor.channel.ChannelTabExtractor
 import org.schabi.newpipe.extractor.comments.CommentsExtractor
 import org.schabi.newpipe.extractor.exceptions.ContentNotSupportedException
 import org.schabi.newpipe.extractor.kiosk.KioskList
+import org.schabi.newpipe.extractor.kiosk.KioskExtractor
+import org.schabi.newpipe.extractor.plugin.KioskBrowseRequest
+import org.schabi.newpipe.extractor.plugin.KioskFilterGroup
+import org.schabi.newpipe.extractor.plugin.KioskFilterOptionsPage
+import org.schabi.newpipe.extractor.plugin.KioskFilterProvider
 import org.schabi.newpipe.extractor.linkhandler.LinkHandler
 import org.schabi.newpipe.extractor.linkhandler.LinkHandlerFactory
 import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler
@@ -24,7 +29,18 @@ import org.schabi.newpipe.extractor.suggestion.SuggestionExtractor
 
 class DailymotionService(id: Int) : StreamingService(
     id, "Dailymotion", listOf(ServiceInfo.MediaCapability.VIDEO, ServiceInfo.MediaCapability.LIVE)
-) {
+), KioskFilterProvider {
+    override fun describeKiosk(request: KioskBrowseRequest): List<KioskFilterGroup> =
+        DailymotionKioskFilters.groups(request)
+
+    override fun searchKioskOptions(request: KioskBrowseRequest, groupId: String, query: String, cursor: String?): KioskFilterOptionsPage =
+        DailymotionKioskFilters.options(request, groupId, query, cursor)
+
+    override fun createFilteredKiosk(request: KioskBrowseRequest): KioskExtractor<*> {
+        val parameters = DailymotionKioskFilters.parameters(request)
+        return DailymotionKioskExtractor(this, DailymotionKioskLinkHandlerFactory().fromId(request.kioskId), request.kioskId, request, parameters)
+    }
+
     override fun getBaseUrl(): String = DailymotionUrls.BASE_URL
 
     // The documented global localization parameter accepts standard locales.

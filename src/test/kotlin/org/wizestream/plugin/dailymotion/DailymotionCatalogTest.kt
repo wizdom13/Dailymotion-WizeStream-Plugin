@@ -27,6 +27,7 @@ import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler
 import org.schabi.newpipe.extractor.linkhandler.SearchQueryHandler
 import org.schabi.newpipe.extractor.localization.ContentCountry
 import org.schabi.newpipe.extractor.localization.Localization
+import org.schabi.newpipe.extractor.plugin.KioskBrowseRequest
 import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
 import org.schabi.newpipe.extractor.playlist.PlaylistInfo
 import org.schabi.newpipe.extractor.playlist.PlaylistInfoItemExtractor
@@ -190,6 +191,31 @@ class DailymotionCatalogTest {
         val changed = DailymotionKioskExtractor(service, handler, "Trending")
         changed.fetchPage()
         assertEquals("fr_FR", downloader.requests.last().parameters["localization"])
+    }
+
+    @Test
+    fun filteredDiscoveryPreservesSelectedScopeAndRejectsOtherContinuations() {
+        downloader.respond("/videos", "1", fixture("videos-page-1.json"))
+        downloader.respond("/videos", "2", fixture("videos-page-2.json"))
+        val selected = mapOf("sort" to listOf("visited-month"), "category" to listOf("music"), "published" to listOf("604800"))
+        val request = KioskBrowseRequest("Trending", Localization("fr", "FR"), ContentCountry("CA"), selected)
+        assertEquals(setOf("sort", "category", "published"), service.describeKiosk(request).map { it.id }.toSet())
+        val extractor = service.createFilteredKiosk(request)
+        extractor.fetchPage()
+        val next = requireNotNull(extractor.initialPage.nextPage)
+        val first = downloader.requests.single().parameters
+        assertEquals("visited-month", first["sort"])
+        assertEquals("music", first["channel"])
+        assertEquals("604800", first["timeframe"])
+        assertEquals("fr_CA", first["localization"])
+        val other = KioskBrowseRequest("Trending", Localization("fr", "FR"), ContentCountry("CA"), selected + ("category" to listOf("news")))
+        assertThrows(ParsingException::class.java) { service.createFilteredKiosk(other).getPage(next) }
+        assertEquals(1, downloader.requests.size)
+        assertEquals(1, service.createFilteredKiosk(request).getPage(next).items.size)
+        assertEquals("music", downloader.requests.last().parameters["channel"])
+        val invalid = KioskBrowseRequest("Trending", Localization("fr", "FR"), ContentCountry("CA"), mapOf("sort" to listOf("invented")))
+        assertThrows(ParsingException::class.java) { service.createFilteredKiosk(invalid) }
+        assertEquals(2, downloader.requests.size)
     }
 
     @Test

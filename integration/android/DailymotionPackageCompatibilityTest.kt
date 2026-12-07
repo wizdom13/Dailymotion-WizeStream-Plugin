@@ -36,6 +36,8 @@ import org.schabi.newpipe.extractor.kiosk.KioskInfo
 import org.schabi.newpipe.extractor.linkhandler.ChannelTabs
 import org.schabi.newpipe.extractor.playlist.PlaylistInfo
 import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
+import org.schabi.newpipe.extractor.plugin.KioskBrowseRequest
+import org.schabi.newpipe.extractor.plugin.KioskFilterProvider
 import org.schabi.newpipe.extractor.plugin.PluginContext
 import org.schabi.newpipe.extractor.plugin.PluginException
 import org.schabi.newpipe.extractor.plugin.PluginLoader
@@ -118,7 +120,9 @@ class DailymotionPackageCompatibilityTest {
     fun nativeApiPackageLoadsFromDexAndRejectsLegacyContext() {
         assertEquals("wizestream", manifest.host)
         assertEquals("2.0", manifest.apiVersion)
-        assertEquals(1052000, manifest.minHostVersionCode)
+        assertEquals(1063000, manifest.minHostVersionCode)
+        assertEquals(listOf("kiosk-filters"), manifest.requiredCapabilities)
+        assertTrue(service is KioskFilterProvider)
         assertEquals(24, manifest.minAndroidSdk)
         assertEquals(SERVICE_ID, service.serviceId)
         assertEquals("Dailymotion", service.serviceInfo.name)
@@ -213,6 +217,27 @@ class DailymotionPackageCompatibilityTest {
         assertTrue(discovery.errors.toString(), discovery.errors.isEmpty())
         assertEquals("Fixture public video", discovery.relatedItems.single().name)
         assertNotNull(service.channelTabLHFactory)
+    }
+
+    @Test
+    fun signedNativePackageExposesFilteredDiscoveryThroughTheSharedSdk() {
+        val provider = service as KioskFilterProvider
+        val request = KioskBrowseRequest(
+            "Trending",
+            NewPipe.getPreferredLocalization(),
+            NewPipe.getPreferredContentCountry(),
+            mapOf("sort" to listOf("visited-month"), "category" to listOf("music"), "published" to listOf("604800"))
+        )
+        assertEquals(setOf("sort", "category", "published"), provider.describeKiosk(request).map { it.id }.toSet())
+        val extractor = provider.createFilteredKiosk(request)
+        assertEquals("Trending", extractor.id)
+        assertEquals(SERVICE_ID, extractor.serviceId)
+        extractor.fetchPage()
+        assertEquals("Fixture public video", extractor.initialPage.items.single().name)
+        val query = URI(offline.requests.single()).query
+        assertTrue(query.contains("sort=visited-month"))
+        assertTrue(query.contains("channel=music"))
+        assertTrue(query.contains("timeframe=604800"))
     }
 
     private inner class OfflineDownloader : Downloader() {
