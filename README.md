@@ -4,8 +4,8 @@ A Kotlin service plugin implementing **native WizeStream plugin API 2.0** for
 [Dailymotion](https://www.dailymotion.com/). It adds Dailymotion to WizeStream's service
 selector and uses the host's networking, result screens, subscriptions, playlists and player.
 
-- **Plugin:** `org.wizestream.plugin.dailymotion`, version **1.0.1** (`versionCode: 2`).
-- **Host:** WizeStream **1.52.0 or newer**, on Android **7/API 24 or newer**.
+- **Plugin:** `org.wizestream.plugin.dailymotion`, version **1.1.0** (`versionCode: 4`).
+- **Host:** WizeStream with `kiosk-filters` (version code at least `1063000`), Android **7/API 24 or newer**.
 - **Contract:** `host: "wizestream"`, `apiVersion: "2.0"`. This is a native WizeStream
   plugin; a PipePipe API 1.x host cannot load it.
 - **Access:** public Dailymotion content, without an API key, Google account or Dailymotion login.
@@ -310,3 +310,7 @@ native SDK integration and signing are WizeStream additions. Dailymotion is a se
 and this community plugin is not an official Dailymotion product.
 
 The kiosk keeps its provider ordering and binds pagination to the locale. This is not a guarantee of identical browser recommendations, and it does not change IP-based availability or verification requirements. See [Dailymotion global API parameters](https://developers.dailymotion.com/v0/reference/global-api-parameters). On hosts with the kiosk freshness improvements, the host refreshes visible idle listings and caps their cache separately from media metadata.
+
+### Discovery filters (1.1.0 candidate)
+
+The native filter contract offers ranking (including daily, weekly and monthly views), a public video category and an upload-time window. Each request and continuation retains the selected locale and exact API parameters. The default Trending kiosk is unchanged when filters are not applied. The API parameter names are documented in [Dailymotion's list reference](https://developers.dailymotion.com/v0/reference/partner-api-list-videos) and [public API guide](https://developers.dailymotion.com/v0/reference/perform-an-api-call). No authenticated-only tags are advertised. CI is pinned to candidate host commit `a805da767e2fc90cdc40d1ac1a7d23cf78a08a74`; do not merge/publish until the host capability is qualified and released. Live endpoint acceptance is outstanding.
