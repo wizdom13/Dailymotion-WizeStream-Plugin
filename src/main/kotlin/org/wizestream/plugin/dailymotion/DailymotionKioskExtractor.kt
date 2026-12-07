@@ -8,10 +8,10 @@ import org.schabi.newpipe.extractor.kiosk.KioskExtractor
 import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 
-class DailymotionKioskExtractor(service: StreamingService, handler: ListLinkHandler, kioskId: String) : KioskExtractor<StreamInfoItem>(service, handler, kioskId) {
+class DailymotionKioskExtractor(service: StreamingService, handler: ListLinkHandler, kioskId: String, private val sort: String = "trending") : KioskExtractor<StreamInfoItem>(service, handler, kioskId) {
     private val path = "/videos"
     private val locale by lazy { DailymotionKioskLocale.capture(extractorLocalization, extractorContentCountry) }
-    private val parameters by lazy { mapOf("sort" to "trending", "localization" to locale.apiValue) }
+    private val parameters by lazy { mapOf("sort" to sort, "localization" to locale.apiValue) }
     private lateinit var initial: InfoItemsPage<StreamInfoItem>
 
     override fun onFetchPage(downloader: Downloader) {

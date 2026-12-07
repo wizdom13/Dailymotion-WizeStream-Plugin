@@ -10,6 +10,13 @@ import org.schabi.newpipe.extractor.channel.ChannelTabExtractor
 import org.schabi.newpipe.extractor.comments.CommentsExtractor
 import org.schabi.newpipe.extractor.exceptions.ContentNotSupportedException
 import org.schabi.newpipe.extractor.kiosk.KioskList
+import org.schabi.newpipe.extractor.kiosk.KioskExtractor
+import org.schabi.newpipe.extractor.plugin.KioskBrowseRequest
+import org.schabi.newpipe.extractor.plugin.KioskFilterProvider
+import org.schabi.newpipe.extractor.plugin.KioskFilterGroup
+import org.schabi.newpipe.extractor.plugin.KioskFilterOptionsPage
+import org.schabi.newpipe.extractor.plugin.KioskFilterKind
+import org.schabi.newpipe.extractor.plugin.KioskFilterOption
 import org.schabi.newpipe.extractor.linkhandler.LinkHandler
 import org.schabi.newpipe.extractor.linkhandler.LinkHandlerFactory
 import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler
@@ -24,7 +31,34 @@ import org.schabi.newpipe.extractor.suggestion.SuggestionExtractor
 
 class DailymotionService(id: Int) : StreamingService(
     id, "Dailymotion", listOf(ServiceInfo.MediaCapability.VIDEO, ServiceInfo.MediaCapability.LIVE)
-) {
+), KioskFilterProvider {
+    private val discoverySorts = listOf(
+        KioskFilterOption("trending", "Trending"),
+        KioskFilterOption("recent", "Recently added"),
+        KioskFilterOption("visited", "Most viewed")
+    )
+
+    private fun selectedSort(request: KioskBrowseRequest): String {
+        require(request.kioskId == "Trending")
+        require(request.selections.keys.all { it == "sort" })
+        val values = request.selections["sort"].orEmpty()
+        require(values.size <= 1 && values.all { value -> discoverySorts.any { it.id == value } })
+        return values.singleOrNull() ?: "trending"
+    }
+
+    override fun describeKiosk(request: KioskBrowseRequest): List<KioskFilterGroup> {
+        selectedSort(request)
+        return listOf(KioskFilterGroup("sort", "Sort", KioskFilterKind.SORT, 1, false, discoverySorts))
+    }
+
+    override fun searchKioskOptions(request: KioskBrowseRequest, groupId: String, query: String, cursor: String?): KioskFilterOptionsPage =
+        throw IllegalArgumentException("Dailymotion discovery options are static")
+
+    override fun createFilteredKiosk(request: KioskBrowseRequest): KioskExtractor<*> {
+        val sort = selectedSort(request)
+        return DailymotionKioskExtractor(this, DailymotionKioskLinkHandlerFactory().fromId(request.kioskId), request.kioskId, sort)
+    }
+
     override fun getBaseUrl(): String = DailymotionUrls.BASE_URL
 
     // The documented global localization parameter accepts standard locales.

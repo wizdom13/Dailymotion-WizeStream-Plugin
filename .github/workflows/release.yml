@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 env:
-  WIZESTREAM_HOST_COMMIT: b33435d34268d7bb2564930e80d4c50bfae8e7d2
+  WIZESTREAM_HOST_COMMIT: 769fac3a040c69e4c967b9d226c86646a6eeb567
   RELEASE_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
 
 jobs:

@@ -28,6 +28,7 @@ import org.schabi.newpipe.extractor.linkhandler.SearchQueryHandler
 import org.schabi.newpipe.extractor.localization.ContentCountry
 import org.schabi.newpipe.extractor.localization.Localization
 import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
+import org.schabi.newpipe.extractor.plugin.KioskBrowseRequest
 import org.schabi.newpipe.extractor.playlist.PlaylistInfo
 import org.schabi.newpipe.extractor.playlist.PlaylistInfoItemExtractor
 import org.schabi.newpipe.extractor.search.filter.FilterItem
@@ -190,6 +191,33 @@ class DailymotionCatalogTest {
         val changed = DailymotionKioskExtractor(service, handler, "Trending")
         changed.fetchPage()
         assertEquals("fr_FR", downloader.requests.last().parameters["localization"])
+    }
+
+    @Test
+    fun filteredKioskKeepsRegisteredIdentityAndRejectsPreviousSortOrLocale() {
+        downloader.respond("/videos", "1", fixture("videos-page-1.json"))
+        downloader.respond("/videos", "2", fixture("videos-page-2.json"))
+        fun request(sort: String, country: String = "CA") = KioskBrowseRequest(
+            "Trending", Localization("fr", "FR"), ContentCountry(country), mapOf("sort" to listOf(sort))
+        )
+        fun extractor(sort: String, country: String = "CA") = service.createFilteredKiosk(request(sort, country)).apply {
+            forceLocalization(Localization("fr", "FR"))
+            forceContentCountry(ContentCountry(country))
+        }
+        assertEquals(listOf("trending", "recent", "visited"), service.describeKiosk(request("recent")).single().options.map { it.id })
+        val filtered = extractor("recent")
+        assertEquals("Trending", filtered.id)
+        assertEquals(service.serviceId, filtered.serviceId)
+        filtered.fetchPage()
+        val next = requireNotNull(filtered.initialPage.nextPage)
+        assertEquals("recent", downloader.requests.last().parameters["sort"])
+        assertEquals("fr_CA", downloader.requests.last().parameters["localization"])
+        assertThrows(ParsingException::class.java) { extractor("visited").getPage(next) }
+        assertThrows(ParsingException::class.java) { extractor("recent", "FR").getPage(next) }
+        assertThrows(IllegalArgumentException::class.java) { service.createFilteredKiosk(request("unsupported")) }
+        assertEquals(1, downloader.requests.size)
+        assertEquals(1, extractor("recent").getPage(next).items.size)
+        assertEquals("recent", downloader.requests.last().parameters["sort"])
     }
 
     @Test
