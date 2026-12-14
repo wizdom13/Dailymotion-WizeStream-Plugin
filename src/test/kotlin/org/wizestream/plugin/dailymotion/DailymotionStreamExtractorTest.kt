@@ -93,6 +93,25 @@ class DailymotionStreamExtractorTest {
     }
 
     @Test
+    fun `public API tags supplement missing player tags without changing video identity`() {
+        network.metadata["tags"] = JsonArray()
+        network.statistics["tags"] = JsonParser.array().from("""[" Science ","Science","Music",null,"",42]""")
+        assertEquals(listOf("Science", "Music"), extract().tags)
+        network.statistics["id"] = "xother"
+        assertTrue(extract().tags.isEmpty())
+    }
+
+    @Test
+    fun `tag metadata remains bounded and rejects control characters`() {
+        network.metadata["tags"] = JsonArray().apply {
+            add("bad\nlabel")
+            add("x".repeat(161))
+            repeat(150) { add("topic-$it") }
+        }
+        assertEquals((0 until 100).map { "topic-$it" }, extract().tags)
+    }
+
+    @Test
     fun `keeps advertised MP4 HLS and DASH with headers and expiring source policy`() {
         val stream = extract()
         val videos = stream.videoStreams
@@ -267,6 +286,7 @@ class DailymotionStreamExtractorTest {
 
     private class FixtureDownloader : Downloader() {
         val metadata: JsonObject = jsonObject(requireNotNull(javaClass.getResource("/dailymotion/player-metadata.json")).readText())
+        val statistics = jsonObject("""{"id":"x9fixture","views_total":68613,"likes_total":24,"audience":42,"owner.verified":true}""")
         var statisticsStatus = 200
         var related = """{"page":1,"has_more":false,"list":[]}"""
 
@@ -276,7 +296,7 @@ class DailymotionStreamExtractorTest {
                 uri.host == "www.dailymotion.com" && uri.path.startsWith("/player/metadata/video/") -> JsonWriter.string(metadata) to 200
                 uri.host == "api.dailymotion.com" && uri.path.endsWith("/related") -> related to 200
                 uri.host == "api.dailymotion.com" && uri.path == "/video/x9fixture" ->
-                    if (statisticsStatus == 200) """{"id":"x9fixture","views_total":68613,"likes_total":24,"audience":42,"owner.verified":true}""" to 200
+                    if (statisticsStatus == 200) JsonWriter.string(statistics) to 200
                     else """{"error":{"message":"Temporarily unavailable"}}""" to statisticsStatus
                 else -> throw IOException("Unexpected fixture request: ${request.url()}")
             }
