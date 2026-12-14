@@ -208,7 +208,19 @@ class DailymotionStreamExtractor(service: StreamingService, linkHandler: LinkHan
     override fun getLanguageInfo(): Locale? = metadata.getString("language", "").takeIf { LANGUAGE.matches(it) }
         ?.let(Locale::forLanguageTag)
 
-    override fun getTags(): List<String> = (metadata["tags"] as? List<*>).orEmpty().filterIsInstance<String>().distinct()
+    override fun getTags(): List<String> {
+        val primary = (metadata["tags"] as? List<*>).orEmpty()
+        val publicMetadata = if (statistics.getString("id", "") == metadata.getString("id", "")) {
+            (statistics["tags"] as? List<*>).orEmpty()
+        } else emptyList()
+        return (primary.asSequence().take(200) + publicMetadata.asSequence().take(200))
+            .filterIsInstance<String>()
+            .map(String::trim)
+            .filter { it.isNotBlank() && it.length <= 160 && it.none(Char::isISOControl) }
+            .distinct()
+            .take(100)
+            .toList()
+    }
 
     override fun getTimeStamp(): Long {
         val uri = try { URI(originalUrl) } catch (_: Exception) { return 0L }
@@ -295,7 +307,7 @@ class DailymotionStreamExtractor(service: StreamingService, linkHandler: LinkHan
     }
 
     companion object {
-        private const val STATISTICS_FIELDS = "id,views_total,likes_total,audience,owner.verified"
+        private const val STATISTICS_FIELDS = "id,views_total,likes_total,audience,owner.verified,tags"
         private val LANGUAGE = Regex("[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*")
     }
 }
