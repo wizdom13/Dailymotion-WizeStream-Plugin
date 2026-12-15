@@ -4,7 +4,7 @@ A Kotlin service plugin implementing **native WizeStream plugin API 2.0** for
 [Dailymotion](https://www.dailymotion.com/). It adds Dailymotion to WizeStream's service
 selector and uses the host's networking, result screens, subscriptions, playlists and player.
 
-- **Plugin:** `org.wizestream.plugin.dailymotion`, version **1.1.0** (`versionCode: 4`).
+- **Plugin:** `org.wizestream.plugin.dailymotion`, version **1.2.0** (`versionCode: 5`).
 - **Host:** WizeStream with `kiosk-filters` (version code at least `1063000`), Android **7/API 24 or newer**.
 - **Contract:** `host: "wizestream"`, `apiVersion: "2.0"`. This is a native WizeStream
   plugin; a PipePipe API 1.x host cannot load it.
